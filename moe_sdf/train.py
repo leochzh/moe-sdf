@@ -46,12 +46,20 @@ def evaluate(model, shape: ShapeData, device, chunk=4096, near_band=0.05) -> dic
 
 
 def train(shape: ShapeData, model_cfg: ModelConfig, loss_cfg: LossConfig, K=128, anchor_method="uniform", steps=2000, lr=1e-3,
-          batch_volume=2048, batch_surface=512, seed=0, device="auto", log_every=100, sigma_init=None, verbose=True):
-    """Train one model; returns (model, history). Usable from notebooks and other parts' scripts."""
+          batch_volume=2048, batch_surface=512, seed=0, device="auto", log_every=100, sigma_init=None, verbose=True,
+          anchors=None):
+    """Train one model; returns (model, history). Usable from notebooks and other parts' scripts.
+
+    anchors: optional precomputed (p, n); then K and anchor_method are ignored.
+    sigma_init: optional per-anchor initial widths, shape (K,).
+    """
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     dev = pick_device(device)
-    p, n = select_anchors(shape.surface_points, shape.surface_normals, K, method=anchor_method, seed=seed)
+    if anchors is None:
+        p, n = select_anchors(shape.surface_points, shape.surface_normals, K, method=anchor_method, seed=seed)
+    else:
+        p, n = anchors
     model = MoESDF(p, n, model_cfg, sigma_init=sigma_init).to(dev)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps)
@@ -87,7 +95,7 @@ def _add_dataclass_args(parser, cls, choices):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--shape", default="torus", help="'sphere', 'torus', or a mesh file path")
+    ap.add_argument("--shape", default="torus", help="'sphere', 'torus', 'box', 'cylinder', or a mesh file path")
     ap.add_argument("--K", type=int, default=128, help="number of experts / anchors")
     ap.add_argument("--anchor-method", default="uniform", choices=sorted(ANCHOR_METHODS))
     ap.add_argument("--steps", type=int, default=2000)
