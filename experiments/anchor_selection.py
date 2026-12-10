@@ -147,7 +147,7 @@ def stage_sigma(args, shapes):
         for K in args.K:
             for method in args.methods:
                 for seed in args.seeds:
-                    for init in ("nearest_anchor", "constant"):
+                    for init in args.inits:
                         if _done(rows, shape=spec, K=K, method=method, seed=seed, steps=args.steps, sigma_init=init):
                             continue
                         shape, held_out, curv = shapes.get(spec)
@@ -226,6 +226,8 @@ def main(argv=None):
     ap.add_argument("--n-surface", type=int, default=100_000, help="surface samples L per shape")
     ap.add_argument("--steps", type=int, default=2000)
     ap.add_argument("--batch-volume", type=int, default=2048)
+    ap.add_argument("--inits", nargs="+", default=["nearest_anchor", "constant"], choices=["nearest_anchor", "constant"],
+                    help="sigma stage: which initializations to train (nearest_anchor runs already exist in train.csv)")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--out", default="results/anchor_selection")
     args = ap.parse_args(argv)

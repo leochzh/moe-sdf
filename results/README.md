@@ -7,3 +7,4 @@ Raw results behind Table 4 of the report (Sec. 3.6), produced by `experiments/an
 - `anchor_selection/train.csv`: trained-model SDF error, 3 shapes x 5 methods x K in {64, 256}, seed 0, 1000 steps, mu = 0.75.
 
 Reproduce the summary tables: `python -m experiments.anchor_selection --stage summary`.
+- `anchor_selection/sigma_ablation.csv`: FPS, K = 256, seed 0, 1000 steps, with a constant initial width sigma_j = 0.1. The matching nearest-anchor runs are the `fps`, K = 256 rows of `train.csv`.
