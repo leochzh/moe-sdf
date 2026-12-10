@@ -94,15 +94,33 @@ def torus(R=0.5, r=0.2, n_surface=50_000, n_near=50_000, n_box=12_500, noise_sca
 
 
 # --------------------------------------------------------------------- meshes
-def load_mesh(path, extent=0.9):
-    """Load a mesh and normalize it: bounding-box center at 0, max |coordinate| = extent."""
-    import trimesh
-
-    mesh = trimesh.load(path, force="mesh")
+def normalize_mesh(mesh, extent=0.9):
+    """Bounding-box center at 0, max |coordinate| = extent (in place; returns the mesh)."""
     lo, hi = mesh.bounds
     mesh.apply_translation(-(lo + hi) / 2)
     mesh.apply_scale(extent / np.abs(mesh.vertices).max())
     return mesh
+
+
+def load_mesh(path, extent=0.9):
+    """Load a mesh file and normalize it."""
+    import trimesh
+
+    return normalize_mesh(trimesh.load(path, force="mesh"), extent)
+
+
+def primitive_mesh(name):
+    """Watertight test meshes with sharp features, for the curvature-aware methods:
+    'box' (flat faces, sharp edges and corners) and 'cylinder' (flat caps, curved side)."""
+    import trimesh
+
+    if name == "box":
+        mesh = trimesh.creation.box(extents=(1.0, 0.6, 0.4))
+    elif name == "cylinder":
+        mesh = trimesh.creation.cylinder(radius=0.3, height=1.0, sections=128)
+    else:
+        raise ValueError(f"unknown primitive {name!r}")
+    return normalize_mesh(mesh)
 
 
 def mesh_sdf(mesh, points, signed=True, sign_method="auto"):
@@ -161,9 +179,11 @@ def from_pointcloud(points, normals, n_near=100_000, n_box=25_000, noise_scales=
 
 
 def load_shape(spec: str, signed=True, seed=0, **kw) -> ShapeData:
-    """'sphere', 'torus', or a path to a mesh file (.obj, .off, .ply, .stl, ...)."""
+    """'sphere', 'torus', 'box', 'cylinder', or a path to a mesh file (.obj, .off, .ply, .stl, ...)."""
     if spec == "sphere":
         return sphere(signed=signed, seed=seed, **kw)
     if spec == "torus":
         return torus(signed=signed, seed=seed, **kw)
+    if spec in ("box", "cylinder"):
+        return from_mesh(primitive_mesh(spec), signed=signed, seed=seed, name=spec, **kw)
     return from_mesh(load_mesh(spec), signed=signed, seed=seed, name=str(spec), **kw)

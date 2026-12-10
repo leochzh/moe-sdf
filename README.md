@@ -10,7 +10,7 @@ plug into are in place.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest -q          # 69 tests, ~15 s
+.venv/bin/python -m pytest -q          # 90 tests, ~15 s
 ```
 
 ## Train a model
@@ -68,11 +68,35 @@ model, history = train(shape, ModelConfig(modulation="gaussian_per_expert"), Los
 - **Cost.** Each query evaluates all K experts, so memory grows with batch size x K.
   Lower `--batch-volume` if a large K does not fit.
 
-## Open items for the other parts
+## Part (b): anchor selection (report Sec. 3.6)
 
-- **Part (b), anchor selection:** add methods to `ANCHOR_METHODS` in `anchors.py`; each
-  takes `(points, normals, K, rng)` and returns K indices. Per-anchor initial widths can be
-  passed as `MoESDF(..., sigma_init=tensor_of_shape_K)`.
+| Report | Code |
+|---|---|
+| Methods of Table 3 | `anchors.py`: `uniform`, `fps`, `curvature_weighted`, `kmeans`, `curvature_fps` (all in `ANCHOR_METHODS`) |
+| Curvature estimate, Eq. (curv) | `anchors.estimate_curvature` |
+| Sampling probabilities pi_i, Eq. (pi) | `anchors.sampling_probabilities` (uniform floor `mu`) |
+| sigma_j^(0) from anchor spacing, Eq. (sigmainit) | `anchors.nearest_anchor_sigma` |
+| Covering radius / mean coverage, Eq. (cover) | `anchor_metrics.coverage` |
+| Density in curved vs. flat regions | `anchor_metrics.curvature_density_ratio` |
+| Tangent-plane proxy f_0 | `anchor_metrics.tangent_plane_proxy`, `proxy_error` |
+
+Any method can be used for training: `python -m moe_sdf.train --anchor-method fps`.
+Built-in test shapes: `sphere`, `torus` (exact SDFs), `box`, `cylinder` (sharp edges).
+
+Experiments (results go to `results/anchor_selection/*.csv`; interrupted runs resume):
+
+```bash
+.venv/bin/python -m experiments.anchor_selection --stage geometry   # no training, ~2 min
+.venv/bin/python -m experiments.anchor_selection --stage train --K 64 256 --seeds 0 --steps 1000
+.venv/bin/python -m experiments.anchor_selection --stage sigma --methods fps --K 256 --seeds 0
+.venv/bin/python -m experiments.anchor_selection --stage summary    # tables + LaTeX rows
+```
+
+Training cost on an Apple-silicon Mac (MPS), batch 2048: about 0.18 s/step at K=64 and
+0.43 s/step at K=256. K=1024 does not fit in memory at batch 2048 and is very slow at
+smaller batches, so use a CUDA GPU (or a lower batch size and patience) for K=1024.
+
+## Open items for the other parts
 - **Part (c), linear attention:** override `MoESDF.attention`; `augmented_qk` gives the
   q~ and k~_j of Proposition 1.
 - **Part (d), experiments:** dataset loading for ShapeNet / Thingi10K, the plain-MLP baseline,
