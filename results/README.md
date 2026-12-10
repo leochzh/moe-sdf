@@ -1,0 +1,9 @@
+# Part (b) results
+
+Raw results behind Table 4 of the report (Sec. 3.6), produced by `experiments/anchor_selection.py`.
+
+- `anchor_selection/geometry.csv`: training-free metrics, 3 shapes x 5 methods x K in {64, 256, 1024} x 3 seeds, mu = 0.25 for the curvature methods.
+- `anchor_selection_mu075/geometry.csv`: the same for the two curvature methods with mu = 0.75 (the value used in the report and in training).
+- `anchor_selection/train.csv`: trained-model SDF error, 3 shapes x 5 methods x K in {64, 256}, seed 0, 1000 steps, mu = 0.75.
+
+Reproduce the summary tables: `python -m experiments.anchor_selection --stage summary`.

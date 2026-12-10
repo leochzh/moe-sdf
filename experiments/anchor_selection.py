@@ -129,11 +129,11 @@ def stage_train(args, shapes):
         for K in args.K:
             for method in args.methods:
                 for seed in args.seeds:
-                    if _done(rows, shape=spec, K=K, method=method, seed=seed, steps=args.steps):
+                    if _done(rows, shape=spec, K=K, method=method, seed=seed, steps=args.steps, mu=args.mu):
                         continue
                     shape, held_out, curv = shapes.get(spec)
                     p, n, _, _ = _anchors(shape, curv, method, K, seed, args)
-                    row = {"shape": spec, "K": K, "method": method, "seed": seed, "steps": args.steps,
+                    row = {"shape": spec, "K": K, "method": method, "seed": seed, "steps": args.steps, "mu": args.mu,
                            **_train_one(args, shape, held_out, p, n, nearest_anchor_sigma(p), seed)}
                     _append(out, row)
                     rows.append(row)

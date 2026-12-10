@@ -4,4 +4,4 @@ __pycache__/
 runs/
 .pytest_cache/
 .DS_Store
-results/
+results/**/*.log
